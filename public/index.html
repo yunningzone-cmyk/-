@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🔥 全网热搜关键词排名 - 每日实时更新</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+</head>
+<body>
+  <!-- 顶部导航 -->
+  <header class="header">
+    <div class="header-left">
+      <h1 class="logo">🔥 全网热搜排行</h1>
+      <span class="update-badge" id="updateBadge">
+        <span class="pulse"></span> 更新中...
+      </span>
+    </div>
+    <div class="header-right">
+      <div class="date-display">
+        <span class="date-icon">📅</span>
+        <span id="currentDate">---</span>
+      </div>
+      <button class="btn-refresh" id="btnRefresh" title="手动刷新">
+        🔄 刷新
+      </button>
+      <button class="btn-theme" id="btnTheme" title="切换主题">
+        🌓
+      </button>
+    </div>
+  </header>
+
+  <!-- 主内容 -->
+  <main class="main-container">
+    <!-- 统计卡片 -->
+    <section class="stats-row" id="statsRow">
+      <div class="stat-card">
+        <div class="stat-icon">📊</div>
+        <div class="stat-info">
+          <span class="stat-value" id="statTotal">--</span>
+          <span class="stat-label">聚合关键词</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🌐</div>
+        <div class="stat-info">
+          <span class="stat-value" id="statPlatforms">--</span>
+          <span class="stat-label">覆盖平台</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🏆</div>
+        <div class="stat-info">
+          <span class="stat-value" id="statTop">--</span>
+          <span class="stat-label">今日榜首</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">⏱️</div>
+        <div class="stat-info">
+          <span class="stat-value" id="statUpdated">--</span>
+          <span class="stat-label">上次更新</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 两栏布局 -->
+    <div class="content-grid">
+      <!-- 左栏：主排名表 -->
+      <section class="panel ranking-panel">
+        <div class="panel-header">
+          <h2>🏅 全网需求量排名</h2>
+          <div class="panel-controls">
+            <select id="platformFilter" class="filter-select">
+              <option value="all">全部平台</option>
+              <option value="baidu">百度热搜</option>
+              <option value="weibo">微博热搜</option>
+              <option value="douyin">抖音热榜</option>
+              <option value="zhihu">知乎热榜</option>
+              <option value="toutiao">头条热榜</option>
+              <option value="google">Google Trends</option>
+            </select>
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 搜索关键词...">
+            <select id="dateSelect" class="filter-select"></select>
+          </div>
+        </div>
+        <div class="table-container">
+          <table class="ranking-table" id="rankingTable">
+            <thead>
+              <tr>
+                <th class="col-rank">#</th>
+                <th class="col-keyword">关键词</th>
+                <th class="col-demand">需求量</th>
+                <th class="col-platforms">覆盖平台</th>
+                <th class="col-platforms-detail">平台详情</th>
+                <th class="col-category">分类</th>
+              </tr>
+            </thead>
+            <tbody id="rankingBody">
+              <tr><td colspan="6" class="loading-cell">⏳ 正在加载数据...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 右栏：图表 -->
+      <aside class="charts-column">
+        <!-- 平台分布 -->
+        <section class="panel chart-panel">
+          <h3>📊 平台热搜分布</h3>
+          <div class="chart-wrap">
+            <canvas id="platformChart"></canvas>
+          </div>
+        </section>
+
+        <!-- 需求量趋势 -->
+        <section class="panel chart-panel">
+          <h3>📈 近7天热搜趋势</h3>
+          <div class="chart-wrap">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </section>
+
+        <!-- 平台热门列表 -->
+        <section class="panel chart-panel">
+          <h3>🔝 各平台 Top 3</h3>
+          <div id="platformTopList" class="platform-top-list">
+            <div class="loading-cell">加载中...</div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="footer">
+    <span>全网热搜排名系统 v1.0 | 数据来源：百度、微博、抖音、知乎、头条、Google Trends</span>
+    <span id="fetchTime">下次更新：等待调度...</span>
+  </footer>
+
+  <script src="/js/charts.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

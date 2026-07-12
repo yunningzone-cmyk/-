@@ -1,0 +1,26 @@
+{
+  "name": "hot-search-rank",
+  "version": "1.0.0",
+  "description": "全网热搜关键词需求量排名系统 - 每日实时更新",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "fetch": "node -e \"require('./fetchers/index').fetchAll().then(console.log)\""
+  },
+  "keywords": [
+    "hot-search",
+    "ranking",
+    "trends"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.18.1",
+    "cheerio": "^1.2.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "mongoose": "^9.7.4",
+    "node-cron": "^4.6.0",
+    "xml2js": "^0.6.2"
+  }
+}
