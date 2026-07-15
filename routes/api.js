@@ -3,7 +3,6 @@ const router = express.Router();
 const store = require('../services/store');
 const { fetchAll } = require('../fetchers/index');
 const { aggregate } = require('../services/aggregation');
-const { aggregate } = require('../services/aggregation');
 
 // 获取当天日期字符串
 function today() {
