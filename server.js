@@ -2,11 +2,6 @@ require('dotenv').config();
 
 const express = require('express');
 const path = require('path');
-const { connectDB } = require('./config/db');
-const store = require('./services/store');
-const { startScheduler } = require('./services/scheduler');
-const { fetchAll } = require('./fetchers/index');
-const { aggregate } = require('./services/aggregation');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -37,64 +32,63 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: '服务器内部错误', message: err.message });
 });
 
-/**
- * 执行完整的数据抓取+聚合+存储流程
- */
-async function fullFetchAndStore() {
-  const date = new Date().toISOString().slice(0, 10);
+// 先启动 HTTP 服务
+app.listen(PORT, () => {
+  console.log(`\n🌐 仪表盘地址: http://localhost:${PORT}`);
+  console.log(`📡 API 地址:   http://localhost:${PORT}/api`);
+  console.log('✨ 系统已就绪\n');
+});
 
-  // 1. 抓取所有平台
-  const results = await fetchAll();
+// 异步初始化：数据库 + 定时任务 + 首次抓取
+(async function init() {
+  console.log('🔥 全网热搜关键词排名系统 v1.0.0\n');
 
-  // 2. 保存原始数据
-  for (const r of results) {
-    if (r.keywords && r.keywords.length > 0) {
-      await store.saveKeywords(r.platform, r.keywords, date);
-    }
+  // 1. 尝试连接数据库（失败不影响服务）
+  let dbConn = null;
+  try {
+    const { connectDB } = require('./config/db');
+    dbConn = await connectDB();
+  } catch (err) {
+    console.warn('⚠️ 数据库连接跳过:', err.message);
   }
 
-  // 3. 聚合排名
-  const rankingData = aggregate(results);
-
-  // 4. 保存排名快照
-  await store.saveRanking(rankingData, date);
-
-  console.log(`✅ 每日快照已生成: ${rankingData.total_keywords} 个聚合关键词`);
-  return rankingData;
-}
-
-/**
- * 启动服务
- */
-async function start() {
-  console.log('🔥 =====================================');
-  console.log('🔥  全网热搜关键词排名系统 v1.0.0');
-  console.log('🔥 =====================================\n');
-
-  // 1. 连接数据库
-  const mongoose = require('mongoose');
-  const dbConn = await connectDB();
-
   // 2. 初始化存储层
-  const Keyword = dbConn ? require('./models/Keyword') : null;
-  const Ranking = dbConn ? require('./models/Ranking') : null;
-  store.init(mongoose, Keyword, Ranking);
+  try {
+    const store = require('./services/store');
+    const mongoose = require('mongoose');
+    const Keyword = dbConn ? require('./models/Keyword') : null;
+    const Ranking = dbConn ? require('./models/Ranking') : null;
+    store.init(mongoose, Keyword, Ranking);
+  } catch (err) {
+    console.warn('⚠️ 存储层初始化失败:', err.message);
+  }
 
-  // 3. 启动定时任务
-  startScheduler(fullFetchAndStore, {
-    cron: process.env.FETCH_CRON || '0 0,8,12,18 * * *',
-    runImmediately: true
-  });
+  // 3. 启动定时任务 + 首次抓取
+  try {
+    const { startScheduler } = require('./services/scheduler');
+    const { fetchAll } = require('./fetchers/index');
+    const { aggregate } = require('./services/aggregation');
+    const store = require('./services/store');
 
-  // 4. 启动 HTTP 服务
-  app.listen(PORT, () => {
-    console.log(`\n🌐 仪表盘地址: http://localhost:${PORT}`);
-    console.log(`📡 API 地址:   http://localhost:${PORT}/api`);
-    console.log(`\n✨ 系统已就绪，等待首次数据抓取...\n`);
-  });
-}
+    async function fullFetchAndStore() {
+      const date = new Date().toISOString().slice(0, 10);
+      const results = await fetchAll();
+      for (const r of results) {
+        if (r.keywords && r.keywords.length > 0) {
+          await store.saveKeywords(r.platform, r.keywords, date);
+        }
+      }
+      const rankingData = aggregate(results);
+      await store.saveRanking(rankingData, date);
+      console.log(`✅ 快照已生成: ${rankingData.total_keywords} 个聚合关键词`);
+      return rankingData;
+    }
 
-start().catch(err => {
-  console.error('启动失败:', err);
-  process.exit(1);
-});
+    startScheduler(fullFetchAndStore, {
+      cron: process.env.FETCH_CRON || '0 0,8,12,18 * * *',
+      runImmediately: true
+    });
+  } catch (err) {
+    console.warn('⚠️ 定时任务启动失败:', err.message);
+  }
+})();
